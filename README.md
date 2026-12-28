@@ -28,7 +28,7 @@ it away before it paints and shows the same dashboard with:
 - **right** — the current weather panel, unchanged: day strip with temperature
   ranges, large temperature, place and description, and the four
   Wind / Humid / Rain / Feels cards;
-- **background** — the 2.5.0 ambient effects restored: slowly drifting
+- **background** — the Selion-dots style ambient effects: slowly drifting
   translucent colour blobs and a large faint current-weather icon.
 - The panel joins the bar by the same rules as Serpantinum's built-in
   dashboard: solid and fill bars attach flush with flat touching corners and

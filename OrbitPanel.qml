@@ -650,43 +650,6 @@ Item {
         }
     }
 
-    // Restored ambient background effects from the 2.5.0 calendar: slowly
-    // drifting translucent colour blobs and a large faint current-weather icon.
-    component Blob: Rectangle {
-        id: blob
-        property real fx: 0.5
-        property real fy: 0.5
-        property real sizeFactor: 0.5
-        property real strength: 0.01
-        property real rangeX: 0
-        property real rangeY: 0
-        property int period: 30000
-
-        width: parent.width * sizeFactor
-        height: width
-        radius: width / 2
-        x: parent.width * fx - width / 2
-        y: parent.height * fy - height / 2
-        opacity: strength * window.introAmbient
-        visible: opacity > 0
-        Behavior on color { ColorAnimation { duration: 1000 } }
-
-        transform: Translate {
-            SequentialAnimation on x {
-                loops: Animation.Infinite
-                running: window.visible && window.startupComplete
-                NumberAnimation { from: blob.rangeX; to: -blob.rangeX; duration: blob.period; easing.type: Easing.InOutSine }
-                NumberAnimation { from: -blob.rangeX; to: blob.rangeX; duration: blob.period; easing.type: Easing.InOutSine }
-            }
-            SequentialAnimation on y {
-                loops: Animation.Infinite
-                running: window.visible && window.startupComplete
-                NumberAnimation { from: -blob.rangeY; to: blob.rangeY; duration: blob.period * 0.75; easing.type: Easing.InOutSine }
-                NumberAnimation { from: blob.rangeY; to: -blob.rangeY; duration: blob.period * 0.75; easing.type: Easing.InOutSine }
-            }
-        }
-    }
-
     Loader {
         id: bodyLoader
         anchors.fill: parent
@@ -712,45 +675,120 @@ Item {
             color: window.backgroundColor
             clip: true
 
-            Blob {
-                fx: 0.75; fy: 0.3; sizeFactor: 0.5; strength: 0.06
-                rangeX: window.s(260); rangeY: window.s(150); period: 30000
-                color: window.heroHex
-            }
-
-            Blob {
-                fx: 0.25; fy: 0.7; sizeFactor: 0.6; strength: 0.05
-                rangeX: window.s(220); rangeY: window.s(180); period: 37500
-                color: window.timeColor
-            }
-
-            Blob {
-                fx: 0.5; fy: 0.5; sizeFactor: 0.45; strength: 0.035
-                rangeX: window.s(300); rangeY: window.s(240); period: 25000
-                color: window.timeAccent
-            }
-
-            Text {
-                anchors.centerIn: parent
-                text: window.heroIcon
-                font.family: ThemeBackend.fontFamily
-                font.pixelSize: window.s(400)
-                color: window.heroHex
-                opacity: 0.035 * window.introAmbient * window.dayOpacity
+            // Floating background blobs and large faint weather glyph, following
+            // the Selion-dots calendar ambient effect.
+            Rectangle {
+                width: parent.width * 0.5; height: width; radius: width / 2
+                x: parent.width * 0.75 - width / 2
+                y: parent.height * 0.3 - height / 2
+                opacity: 0.05 * window.introAmbient
                 visible: opacity > 0
-                Behavior on color { ColorAnimation { duration: 1500 } }
+                color: window.heroHex
+                Behavior on color { ColorAnimation { duration: 1000 } }
 
-                transform: [
-                    Translate {
-                        SequentialAnimation on y {
-                            loops: Animation.Infinite
-                            running: window.visible && window.startupComplete
-                            NumberAnimation { to: -window.s(8); duration: 6000; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 0; duration: 6000; easing.type: Easing.InOutSine }
-                        }
-                    },
-                    Translate { x: window.dayOffset * 2 }
-                ]
+                transform: Translate {
+                    SequentialAnimation on x {
+                        loops: Animation.Infinite
+                        running: window.visible && window.startupComplete
+                        NumberAnimation { from: window.s(350); to: -window.s(350); duration: 30000; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: -window.s(350); to: window.s(350); duration: 30000; easing.type: Easing.InOutSine }
+                    }
+                    SequentialAnimation on y {
+                        loops: Animation.Infinite
+                        running: window.visible
+                        NumberAnimation { from: 0; to: window.s(200); duration: 15000; easing.type: Easing.OutSine }
+                        NumberAnimation { from: window.s(200); to: -window.s(200); duration: 30000; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: -window.s(200); to: 0; duration: 15000; easing.type: Easing.InSine }
+                    }
+                }
+            }
+
+            Rectangle {
+                width: parent.width * 0.6; height: width; radius: width / 2
+                x: parent.width * 0.25 - width / 2
+                y: parent.height * 0.7 - height / 2
+                opacity: 0.04 * window.introAmbient
+                visible: opacity > 0
+                color: window.timeColor
+                Behavior on color { ColorAnimation { duration: 1000 } }
+
+                transform: Translate {
+                    SequentialAnimation on x {
+                        loops: Animation.Infinite
+                        running: window.visible && window.startupComplete
+                        NumberAnimation { from: 0; to: -window.s(300); duration: 18750; easing.type: Easing.OutSine }
+                        NumberAnimation { from: -window.s(300); to: window.s(300); duration: 37500; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: window.s(300); to: 0; duration: 18750; easing.type: Easing.InSine }
+                    }
+                    SequentialAnimation on y {
+                        loops: Animation.Infinite
+                        running: window.visible
+                        NumberAnimation { from: -window.s(250); to: window.s(250); duration: 37500; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: window.s(250); to: -window.s(250); duration: 37500; easing.type: Easing.InOutSine }
+                    }
+                }
+            }
+
+            Rectangle {
+                width: parent.width * 0.45; height: width; radius: width / 2
+                x: parent.width * 0.5 - width / 2
+                y: parent.height * 0.5 - height / 2
+                opacity: 0.028 * window.introAmbient
+                visible: opacity > 0
+                color: window.timeAccent
+                Behavior on color { ColorAnimation { duration: 1000 } }
+
+                transform: Translate {
+                    SequentialAnimation on x {
+                        loops: Animation.Infinite
+                        running: window.visible && window.startupComplete
+                        NumberAnimation { from: window.s(400); to: -window.s(400); duration: 25000; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: -window.s(400); to: window.s(400); duration: 25000; easing.type: Easing.InOutSine }
+                    }
+                    SequentialAnimation on y {
+                        loops: Animation.Infinite
+                        running: window.visible
+                        NumberAnimation { from: 0; to: -window.s(350); duration: 12500; easing.type: Easing.OutSine }
+                        NumberAnimation { from: -window.s(350); to: window.s(350); duration: 25000; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: window.s(350); to: 0; duration: 12500; easing.type: Easing.InSine }
+                    }
+                }
+            }
+
+            Item {
+                anchors.centerIn: parent
+                z: 0
+                opacity: window.introAmbient * window.dayOpacity
+
+                Text {
+                    anchors.centerIn: parent
+                    text: window.heroIcon
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: window.s(480)
+                    color: window.heroHex
+                    Behavior on color { ColorAnimation { duration: 1500 } }
+
+                    opacity: 0.04
+                    SequentialAnimation on opacity {
+                        loops: Animation.Infinite
+                        running: window.visible
+                        NumberAnimation { from: 0.04; to: 0.048; duration: 5625; easing.type: Easing.OutSine }
+                        NumberAnimation { from: 0.048; to: 0.032; duration: 11250; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 0.032; to: 0.04; duration: 5625; easing.type: Easing.InSine }
+                    }
+
+                    transform: [
+                        Translate {
+                            SequentialAnimation on y {
+                                loops: Animation.Infinite
+                                running: window.visible
+                                NumberAnimation { to: -window.s(8); duration: 6000; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: 0; duration: 6000; easing.type: Easing.InOutSine }
+                            }
+                        },
+                        Translate { x: window.dayOffset * 2 }
+                    ]
+                }
             }
 
             Loader {
