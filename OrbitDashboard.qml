@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs as Shell
+import qs.reusables
 import qs.sdk
 
 // Replacement calendar dashboard: watches the built-in calendar surface,
@@ -27,13 +28,31 @@ PluginWindow {
     readonly property var sr: Shell.SurfaceRegistry
     readonly property string myScreen: root.screen && root.screen.name ? root.screen.name : ""
     readonly property bool vertical: sr.isSideBar
+    readonly property string barStyle: sr.barStyle
+    readonly property string barPosition: sr.barPosition
+    readonly property real barHeight: Math.round(Shell.Scaler.s(sr.barRawHeight))
+    readonly property real barInset: sr.barInset
+    readonly property bool isSolid: sr.isSolidBar || sr.isFillBar
     readonly property real cornerRadius: Math.min(Shell.ThemeBackend.borderRadius || Shell.Scaler.s(12), Shell.Scaler.s(28))
-    readonly property real modularGap: (sr.isSolidBar || sr.isFillBar) ? 0 : Shell.Scaler.s(10)
     readonly property bool barHidden: sr.barAutohide || !sr.isBarEnabledOnScreen(root.screen)
-    readonly property real edgeOffset: (barHidden ? 0 : sr.barInset) + modularGap
-    readonly property real horizontalInset: !barHidden && sr.isSideBar ? edgeOffset : 0
-    readonly property real verticalInset: !barHidden && !sr.isSideBar ? edgeOffset : 0
+    // Use the same attachment rules as Serpantinum's built-in dashboard: solid
+    // and fill bars join with no gap and flat touching corners, modular bars
+    // keep the standard gap and rounded corners, and the panel follows the bar
+    // span when the bar is shorter than the panel.
+    readonly property real modularGap: isSolid ? 0 : Math.round(Shell.Scaler.s(10))
+    readonly property real edgeOffset: (barHidden ? 0 : barInset) + modularGap
+    readonly property real horizontalInset: !barHidden && vertical ? edgeOffset : 0
+    readonly property real verticalInset: !barHidden && !vertical ? edgeOffset : 0
     readonly property var masterWindow: Shell.ShellRouter.masterWindow
+
+    readonly property var barSpan: {
+        let _rev = sr.windowsRevision;
+        return typeof sr.barSpanOn === "function" ? sr.barSpanOn(root.myScreen) : ({ "valid": false });
+    }
+    readonly property bool hasBarSpan: !!(barSpan && barSpan.valid)
+    readonly property real spanStart: hasBarSpan ? (vertical ? barSpan.minY : barSpan.minX) : 0
+    readonly property real spanEnd: hasBarSpan ? (vertical ? barSpan.maxY : barSpan.maxX) : (vertical ? root.height : root.width)
+    readonly property real barEndRadius: Math.min(barStyle === "fill" ? Shell.Scaler.s(12) : (Shell.ThemeBackend.borderRadius || Shell.Scaler.s(12)), barHeight / 2)
 
     readonly property real panelWidth: {
         let w = vertical ? Shell.Scaler.s(380) : Shell.Scaler.s(1280);
@@ -43,16 +62,40 @@ PluginWindow {
         let h = vertical ? Shell.Scaler.s(980) : Shell.Scaler.s(420);
         return Math.min(h, Math.max(Shell.Scaler.s(280), root.height - root.verticalInset - Shell.Scaler.s(16)));
     }
+
+    function fitToBar(pos, len, lo, hi) {
+        let extent = hi + len + lo;
+        if (typeof sr.fitToBar === "function") {
+            return sr.fitToBar(pos, len, hasBarSpan ? spanStart : 0, hasBarSpan ? spanEnd : 0, extent, lo, barEndRadius, cornerRadius, isSolid);
+        }
+        return Math.max(lo, Math.min(hi, pos));
+    }
+
+    readonly property real alongStart: {
+        let extent = vertical ? root.height : root.width;
+        let length = vertical ? root.panelHeight : root.panelWidth;
+        return Math.round(root.fitToBar(Math.floor((extent - length) / 2), length, 0, extent - length));
+    }
+
     readonly property real panelX: {
-        if (sr.barPosition === "left") return root.edgeOffset;
-        if (sr.barPosition === "right") return root.width - root.edgeOffset - root.panelWidth;
-        return Math.round((root.width - root.panelWidth) / 2);
+        if (barPosition === "left") return root.edgeOffset;
+        if (barPosition === "right") return root.width - root.edgeOffset - root.panelWidth;
+        return root.alongStart;
     }
     readonly property real panelY: {
-        if (sr.barPosition === "top") return root.edgeOffset;
-        if (sr.barPosition === "bottom") return root.height - root.edgeOffset - root.panelHeight;
-        return Math.round((root.height - root.panelHeight) / 2);
+        if (barPosition === "top") return root.edgeOffset;
+        if (barPosition === "bottom") return root.height - root.edgeOffset - root.panelHeight;
+        return root.alongStart;
     }
+
+    readonly property bool startOnBar: (vertical ? root.panelY : root.panelX) >= root.spanStart + root.barEndRadius - 1
+    readonly property bool endOnBar: (vertical ? root.panelY + root.panelHeight : root.panelX + root.panelWidth) <= root.spanEnd - root.barEndRadius + 1
+    readonly property bool flatStart: root.isSolid && root.startOnBar
+    readonly property bool flatEnd: root.isSolid && root.endOnBar
+    readonly property real panelTopLeftRadius: (barPosition === "top" || barPosition === "left") && root.flatStart ? 0 : root.cornerRadius
+    readonly property real panelTopRightRadius: ((barPosition === "top" && root.flatEnd) || (barPosition === "right" && root.flatStart)) ? 0 : root.cornerRadius
+    readonly property real panelBottomLeftRadius: ((barPosition === "bottom" && root.flatStart) || (barPosition === "left" && root.flatEnd)) ? 0 : root.cornerRadius
+    readonly property real panelBottomRightRadius: (barPosition === "bottom" || barPosition === "right") && root.flatEnd ? 0 : root.cornerRadius
 
     // Closed or fading out: click-through. Open: full-screen input so outside clicks close it.
     mask: root.panelOpen ? null : emptyMask
@@ -277,6 +320,27 @@ PluginWindow {
         onWheel: function(wheel) { wheel.accepted = true; }
     }
 
+    // Same surface-field glass and bar-end fillets as the built-in dashboard:
+    // joins the bar for solid/fill styles and sits in the standard gap for
+    // modular styles.
+    AttachedSurface {
+        id: dashboardSurface
+        kind: "orbital-weather"
+        visible: root.panelVisible && root.panelWidth > 0 && root.panelHeight > 0
+        opacity: root.reveal
+        rects: [{
+            x: root.panelX,
+            y: root.panelY,
+            w: root.panelWidth,
+            h: root.panelHeight,
+            r: [root.panelTopLeftRadius, root.panelTopRightRadius, root.panelBottomRightRadius, root.panelBottomLeftRadius]
+        }]
+        filletRadius: root.isSolid ? root.cornerRadius : 0
+        attachTo: root.isSolid && !root.barHidden ? ["bar"] : []
+        publishShape: root.isSolid && !root.barHidden
+        edges: root.isSolid && root.barHidden ? [root.barPosition] : []
+    }
+
     Item {
         id: panelHost
         visible: root.panelVisible
@@ -286,17 +350,17 @@ PluginWindow {
         height: root.panelHeight
         opacity: root.reveal
         scale: 0.97 + 0.03 * root.reveal
-        transformOrigin: root.sr.barPosition === "bottom" ? Item.Bottom : (root.vertical && root.sr.barPosition === "right" ? Item.Right : Item.Top)
+        transformOrigin: root.barPosition === "bottom" ? Item.Bottom : (root.vertical && root.barPosition === "right" ? Item.Right : Item.Top)
         transform: Translate {
             readonly property real away: (1.0 - root.reveal) * Shell.Scaler.s(10)
             x: {
-                if (root.vertical && root.sr.barPosition === "left") return -away;
-                if (root.vertical && root.sr.barPosition === "right") return away;
+                if (root.vertical && root.barPosition === "left") return -away;
+                if (root.vertical && root.barPosition === "right") return away;
                 return 0;
             }
             y: {
-                if (root.sr.barPosition === "top") return -away;
-                if (root.sr.barPosition === "bottom") return away;
+                if (root.barPosition === "top") return -away;
+                if (root.barPosition === "bottom") return away;
                 return 0;
             }
         }
@@ -315,10 +379,11 @@ PluginWindow {
             interactive: root.panelOpen
             vertical: root.vertical
             plugin: root.plugin
-            cornerTopLeft: root.cornerRadius
-            cornerTopRight: root.cornerRadius
-            cornerBottomLeft: root.cornerRadius
-            cornerBottomRight: root.cornerRadius
+            backgroundColor: "transparent"
+            cornerTopLeft: root.panelTopLeftRadius
+            cornerTopRight: root.panelTopRightRadius
+            cornerBottomLeft: root.panelBottomLeftRadius
+            cornerBottomRight: root.panelBottomRightRadius
         }
     }
 }

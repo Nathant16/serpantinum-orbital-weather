@@ -23,6 +23,7 @@ Item {
     property real transitionScale: 1.0
     property real transitionOpacity: 1.0
     property real transitionOffset: 0.0
+    property real wheelSpin: 0.0
 
     readonly property bool wobble: plugin && typeof plugin.setting === "function" ? plugin.setting("wobble", true) : true
     readonly property bool spinOtherDays: plugin && typeof plugin.setting === "function" ? plugin.setting("spinOtherDays", true) : true
@@ -204,7 +205,7 @@ Item {
                         property real targetAngleDeg: isToday ? (65 + (relIdx * 30)) : (index * (360 / Math.max(1, mCount)))
                         property real orbitOffset: (!isToday && root.spinOtherDays) ? root.globalOrbitOffset : 0
                         property real osc: (isToday && root.wobble) ? (Math.sin(root.globalOscPhase + index) * 2.5) : 0
-                        property real rad: (targetAngleDeg + orbitOffset + osc + root.transitionSpin) * (Math.PI / 180)
+                        property real rad: (targetAngleDeg + orbitOffset + osc + root.transitionSpin + root.wheelSpin) * (Math.PI / 180)
 
                         property real depthFactor: (Math.sin(rad) + 1.0) / 2.0
 

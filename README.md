@@ -27,7 +27,13 @@ it away before it paints and shows the same dashboard with:
   highlight, gentle wobble and continuous rotation for other days;
 - **right** — the current weather panel, unchanged: day strip with temperature
   ranges, large temperature, place and description, and the four
-  Wind / Humid / Rain / Feels cards.
+  Wind / Humid / Rain / Feels cards;
+- **background** — the 2.5.0 ambient effects restored: slowly drifting
+  translucent colour blobs and a large faint current-weather icon.
+- The panel joins the bar by the same rules as Serpantinum's built-in
+  dashboard: solid and fill bars attach flush with flat touching corners and
+  bar-end fillets, modular bars keep the standard gap and rounded corners, and
+  the panel follows the bar span when the bar is shorter than the panel.
 
 The regular bar clock, weather module and `serpantinum msg toggle calendar` open
 it exactly like the built-in dashboard. `Esc` or a click outside fades and
@@ -37,6 +43,9 @@ when the pointer is over the calendar). Changing the forecast day restores the
 the new day's cards unwind into place with an `OutBack` overshoot while the
 weather panel text fades in step. When the date changes on its own (at
 midnight), the ring plays the same spin transition back to today's forecast.
+Scrolling the mouse wheel over the panel rotates the orbital ring smoothly
+(critically damped, with a gentle start); after scrolling stops, it glides back
+to its original position slowly and smoothly.
 
 The plugin does not edit any Serpantinum files. Turning it off returns the
 stock calendar with the solar arc.

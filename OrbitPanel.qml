@@ -53,6 +53,7 @@ Item {
         let needed = window.hubHeight + window.weatherRowHeight + window.calendarRowHeight + 2 * window.bodyMargin + 2 * window.bodyRowSpacing;
         return Math.max(window.height, needed);
     }
+    readonly property bool wheelScrollsBody: window.vertical && window.verticalContentHeight > window.height + 0.5
 
     Shortcut {
         sequence: "Left"
@@ -99,9 +100,18 @@ Item {
         return ThemeBackend.mauve;
     }
 
+    readonly property color timeColor: {
+        let h = window.currentHour;
+        if (h >= 5 && h < 12) return ThemeBackend.peach;
+        if (h >= 12 && h < 17) return ThemeBackend.sapphire;
+        if (h >= 17 && h < 21) return ThemeBackend.mauve;
+        return ThemeBackend.blue;
+    }
+
     readonly property color textAccent: Qt.tint(window.timeAccent, Qt.alpha(ThemeBackend.text, 0.35))
 
     property bool startupComplete: false
+    property real introAmbient: 0
     property real introClock: 0
     property real introCalendar: 0
     property real introWeather: 0
@@ -113,6 +123,7 @@ Item {
         pulseReset.stop();
         secondPulse = 1.0;
         startupComplete = false;
+        introAmbient = 0;
         introClock = 0;
         introCalendar = 0;
         introWeather = 0;
@@ -125,6 +136,12 @@ Item {
         orbitTransitionOffset = 0.0;
         calendarContentOpacity = 1.0;
         calendarContentOffset = 0.0;
+        wheelMotionTimer.stop();
+        wheelIdleTimer.stop();
+        wheelSpin = 0.0;
+        wheelSpinTarget = 0.0;
+        wheelVelocity = 0.0;
+        wheelReturning = false;
     }
 
     function restartOpen() {
@@ -151,6 +168,11 @@ Item {
         id: introAnim
 
         ParallelAnimation {
+            SequentialAnimation {
+                PauseAnimation { duration: 40 }
+                NumberAnimation { target: window; property: "introAmbient"; from: 0; to: 1.0; duration: 560; easing.type: Easing.OutSine }
+            }
+
             SequentialAnimation {
                 PauseAnimation { duration: 60 }
                 NumberAnimation { target: window; property: "introClock"; from: 0; to: 1.0; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 1.15 }
@@ -210,6 +232,120 @@ Item {
     property real orbitTransitionScale: 1.0
     property real orbitTransitionOpacity: 1.0
     property real orbitTransitionOffset: 0.0
+
+    // Mouse-wheel rotation: wheel impulses feed a critically damped spring so
+    // the ring eases in smoothly without per-notch steps, then glides back to
+    // its original position slowly and without a velocity jump.
+    property real wheelSpin: 0.0
+    property real wheelSpinTarget: 0.0
+    property real wheelVelocity: 0.0
+    property bool wheelReturning: false
+    property real wheelLastTick: 0
+    readonly property real wheelFollowOmega: 6.5
+    readonly property real wheelReturnOmega: 2.8
+
+    Timer {
+        id: wheelMotionTimer
+        interval: 16
+        repeat: true
+        running: false
+        onTriggered: window.stepWheelMotion()
+    }
+
+    Timer {
+        id: wheelIdleTimer
+        interval: 440
+        repeat: false
+        onTriggered: window.beginWheelReturn()
+    }
+
+    function startWheelMotion() {
+        if (wheelMotionTimer.running) return;
+        window.wheelLastTick = Date.now();
+        wheelMotionTimer.start();
+    }
+
+    function stepWheelMotion() {
+        let now = Date.now();
+        let dt = Math.max(0.001, Math.min(0.05, (now - window.wheelLastTick) / 1000));
+        window.wheelLastTick = now;
+        let omega = window.wheelReturning ? window.wheelReturnOmega : window.wheelFollowOmega;
+        let diff = window.wheelSpinTarget - window.wheelSpin;
+        let accel = omega * omega * diff - 2.0 * omega * window.wheelVelocity;
+        window.wheelVelocity += accel * dt;
+        window.wheelSpin += window.wheelVelocity * dt;
+
+        if (window.wheelReturning) {
+            if (Math.abs(window.wheelSpin) < 0.02 && Math.abs(window.wheelVelocity) < 0.2) {
+                window.wheelSpin = 0.0;
+                window.wheelVelocity = 0.0;
+                window.wheelSpinTarget = 0.0;
+                window.wheelReturning = false;
+                wheelMotionTimer.stop();
+            }
+        } else if (Math.abs(window.wheelSpinTarget - window.wheelSpin) < 0.02 && Math.abs(window.wheelVelocity) < 0.2) {
+            window.wheelSpin = window.wheelSpinTarget;
+            window.wheelVelocity = 0.0;
+            wheelMotionTimer.stop();
+        }
+    }
+
+    function pushWheelSpin(delta) {
+        if (!window.visible) return;
+        let step = (Number(delta) || 0) / 120.0 * 16.0;
+        if (step === 0) return;
+        wheelIdleTimer.stop();
+        if (window.wheelReturning) {
+            window.wheelReturning = false;
+            window.wheelSpinTarget = window.wheelSpin;
+        } else if (!wheelMotionTimer.running) {
+            window.wheelSpinTarget = window.wheelSpin;
+            window.wheelVelocity = 0.0;
+        }
+        window.wheelSpinTarget += step;
+        window.startWheelMotion();
+        wheelIdleTimer.restart();
+    }
+
+    function beginWheelReturn() {
+        if (Math.abs(window.wheelSpin) < 0.05 && Math.abs(window.wheelVelocity) < 0.2) {
+            window.wheelSpin = 0.0;
+            window.wheelVelocity = 0.0;
+            window.wheelSpinTarget = 0.0;
+            window.wheelReturning = false;
+            wheelMotionTimer.stop();
+            return;
+        }
+        window.wheelReturning = true;
+        window.wheelSpinTarget = 0.0;
+        window.startWheelMotion();
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        z: 500
+        enabled: window.visible && window.interactive && !window.wheelScrollsBody
+        onWheel: function(wheel) {
+            let delta = wheel.angleDelta ? wheel.angleDelta.y : 0;
+            if (delta === 0 && wheel.pixelDelta) delta = wheel.pixelDelta.y * 2;
+            if (delta === 0) return;
+            window.pushWheelSpin(delta);
+            wheel.accepted = true;
+        }
+    }
+
+    readonly property string heroIcon: {
+        if (!window.weatherData) return "";
+        if (window.weatherView === 0 && window.weatherData.current_icon) return window.weatherData.current_icon;
+        return window.dayData ? window.dayData.icon : "";
+    }
+
+    readonly property color heroHex: {
+        if (!window.weatherData) return ThemeBackend.mauve;
+        if (window.weatherView === 0 && window.weatherData.current_hex) return window.weatherData.current_hex;
+        return window.dayData && window.dayData.hex ? window.dayData.hex : ThemeBackend.mauve;
+    }
 
     readonly property var dayData: forecastList[weatherView] || null
     readonly property var targetDayData: forecastList[targetWeatherView] || null
@@ -514,6 +650,43 @@ Item {
         }
     }
 
+    // Restored ambient background effects from the 2.5.0 calendar: slowly
+    // drifting translucent colour blobs and a large faint current-weather icon.
+    component Blob: Rectangle {
+        id: blob
+        property real fx: 0.5
+        property real fy: 0.5
+        property real sizeFactor: 0.5
+        property real strength: 0.01
+        property real rangeX: 0
+        property real rangeY: 0
+        property int period: 30000
+
+        width: parent.width * sizeFactor
+        height: width
+        radius: width / 2
+        x: parent.width * fx - width / 2
+        y: parent.height * fy - height / 2
+        opacity: strength * window.introAmbient
+        visible: opacity > 0
+        Behavior on color { ColorAnimation { duration: 1000 } }
+
+        transform: Translate {
+            SequentialAnimation on x {
+                loops: Animation.Infinite
+                running: window.visible && window.startupComplete
+                NumberAnimation { from: blob.rangeX; to: -blob.rangeX; duration: blob.period; easing.type: Easing.InOutSine }
+                NumberAnimation { from: -blob.rangeX; to: blob.rangeX; duration: blob.period; easing.type: Easing.InOutSine }
+            }
+            SequentialAnimation on y {
+                loops: Animation.Infinite
+                running: window.visible && window.startupComplete
+                NumberAnimation { from: -blob.rangeY; to: blob.rangeY; duration: blob.period * 0.75; easing.type: Easing.InOutSine }
+                NumberAnimation { from: blob.rangeY; to: -blob.rangeY; duration: blob.period * 0.75; easing.type: Easing.InOutSine }
+            }
+        }
+    }
+
     Loader {
         id: bodyLoader
         anchors.fill: parent
@@ -538,6 +711,47 @@ Item {
             bottomRightRadius: window.cornerBottomRight
             color: window.backgroundColor
             clip: true
+
+            Blob {
+                fx: 0.75; fy: 0.3; sizeFactor: 0.5; strength: 0.012
+                rangeX: window.s(260); rangeY: window.s(150); period: 30000
+                color: window.heroHex
+            }
+
+            Blob {
+                fx: 0.25; fy: 0.7; sizeFactor: 0.6; strength: 0.01
+                rangeX: window.s(220); rangeY: window.s(180); period: 37500
+                color: window.timeColor
+            }
+
+            Blob {
+                fx: 0.5; fy: 0.5; sizeFactor: 0.45; strength: 0.007
+                rangeX: window.s(300); rangeY: window.s(240); period: 25000
+                color: window.timeAccent
+            }
+
+            Text {
+                anchors.centerIn: parent
+                text: window.heroIcon
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: window.s(400)
+                color: window.heroHex
+                opacity: 0.015 * window.introAmbient * window.dayOpacity
+                visible: opacity > 0
+                Behavior on color { ColorAnimation { duration: 1500 } }
+
+                transform: [
+                    Translate {
+                        SequentialAnimation on y {
+                            loops: Animation.Infinite
+                            running: window.visible && window.startupComplete
+                            NumberAnimation { to: -window.s(8); duration: 6000; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 0; duration: 6000; easing.type: Easing.InOutSine }
+                        }
+                    },
+                    Translate { x: window.dayOffset * 2 }
+                ]
+            }
 
             Loader {
                 z: 0
@@ -963,6 +1177,7 @@ Item {
                         transitionScale: window.orbitTransitionScale
                         transitionOpacity: window.orbitTransitionOpacity
                         transitionOffset: window.orbitTransitionOffset
+                        wheelSpin: window.wheelSpin
                     }
                 }
 
