@@ -34,6 +34,26 @@ Item {
     property real cornerBottomLeft: panelRadius
     property real cornerBottomRight: panelRadius
 
+    // Vertical panels on 900px-tall screens (including 1440p at scale 1.6) have
+    // less room than the 980px design. Shrink the central ring and the gaps to
+    // fit, and let the panel scroll if the screen is even shorter.
+    readonly property bool compactVertical: window.vertical && window.height < window.s(982)
+    readonly property real bodyMargin: window.vertical ? (window.compactVertical ? window.s(14) : window.s(20)) : window.s(28)
+    readonly property real bodyRowSpacing: window.vertical ? (window.compactVertical ? window.s(10) : window.s(16)) : window.s(16)
+    readonly property real calendarRowHeight: window.s(290)
+    readonly property real weatherRowHeight: window.s(330)
+    readonly property real hubMinHeight: window.s(170)
+    readonly property real hubHeight: {
+        if (!window.vertical) return -1;
+        let fixed = 2 * window.bodyMargin + 2 * window.bodyRowSpacing + window.weatherRowHeight + window.calendarRowHeight;
+        return Math.max(window.hubMinHeight, Math.min(window.s(290), window.height - fixed));
+    }
+    readonly property real verticalContentHeight: {
+        if (!window.vertical) return window.height;
+        let needed = window.hubHeight + window.weatherRowHeight + window.calendarRowHeight + 2 * window.bodyMargin + 2 * window.bodyRowSpacing;
+        return Math.max(window.height, needed);
+    }
+
     Shortcut {
         sequence: "Left"
         enabled: window.visible && window.interactive
@@ -617,11 +637,27 @@ Item {
                 }
             }
 
-            GridLayout {
+            Flickable {
+                id: bodyScroll
                 anchors.fill: parent
-                anchors.margins: window.vertical ? window.s(20) : window.s(28)
+                contentWidth: width
+                contentHeight: window.vertical ? window.verticalContentHeight : height
+                interactive: window.vertical && contentHeight > height + 0.5
+                boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.VerticalFlick
+                clip: true
+
+                Item {
+                    id: bodyContent
+                    width: bodyScroll.width
+                    height: bodyScroll.contentHeight
+
+            GridLayout {
+                id: mainGrid
+                anchors.fill: parent
+                anchors.margins: window.vertical ? window.bodyMargin : window.s(28)
                 columns: window.vertical ? 1 : 3
-                rowSpacing: window.s(16)
+                rowSpacing: window.vertical ? window.bodyRowSpacing : window.s(16)
                 columnSpacing: window.s(24)
 
                 Rectangle {
@@ -630,7 +666,7 @@ Item {
                     Layout.column: 0
                     Layout.fillWidth: window.vertical
                     Layout.preferredWidth: window.s(270)
-                    Layout.preferredHeight: window.vertical ? window.s(290) : window.s(330)
+                    Layout.preferredHeight: window.vertical ? window.calendarRowHeight : window.s(330)
                     Layout.alignment: Qt.AlignVCenter
                     color: calendarGlass.active ? "transparent" : (Festive.decorations ? Qt.alpha(Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)), 0.28) : Qt.alpha(ThemeBackend.surface0, 0.2))
                     radius: window.calendarCardRadius
@@ -898,7 +934,7 @@ Item {
                     Layout.column: window.vertical ? 0 : 1
                     Layout.fillWidth: true
                     Layout.fillHeight: !window.vertical
-                    Layout.preferredHeight: window.vertical ? window.s(290) : -1
+                    Layout.preferredHeight: window.vertical ? window.hubHeight : -1
 
                     OrbitCenter {
                         id: orbitCenter
@@ -925,7 +961,7 @@ Item {
                     Layout.fillWidth: window.vertical
                     Layout.fillHeight: true
                     Layout.preferredWidth: window.s(260)
-                    Layout.preferredHeight: window.vertical ? window.s(330) : -1
+                    Layout.preferredHeight: window.vertical ? window.weatherRowHeight : -1
 
                     opacity: window.introWeather
                     transform: Translate { x: window.s(40) * (1.0 - window.introWeather) }
@@ -1245,6 +1281,8 @@ Item {
                             }
                         }
                     }
+                }
+            }
                 }
             }
 

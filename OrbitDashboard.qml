@@ -31,14 +31,17 @@ PluginWindow {
     readonly property real modularGap: (sr.isSolidBar || sr.isFillBar) ? 0 : Shell.Scaler.s(10)
     readonly property bool barHidden: sr.barAutohide || !sr.isBarEnabledOnScreen(root.screen)
     readonly property real edgeOffset: (barHidden ? 0 : sr.barInset) + modularGap
+    readonly property real horizontalInset: !barHidden && sr.isSideBar ? edgeOffset : 0
+    readonly property real verticalInset: !barHidden && !sr.isSideBar ? edgeOffset : 0
+    readonly property var masterWindow: Shell.ShellRouter.masterWindow
 
     readonly property real panelWidth: {
         let w = vertical ? Shell.Scaler.s(380) : Shell.Scaler.s(1280);
-        return Math.min(w, Math.max(Shell.Scaler.s(320), root.width - Shell.Scaler.s(16)));
+        return Math.min(w, Math.max(Shell.Scaler.s(320), root.width - root.horizontalInset - Shell.Scaler.s(16)));
     }
     readonly property real panelHeight: {
         let h = vertical ? Shell.Scaler.s(980) : Shell.Scaler.s(420);
-        return Math.min(h, Math.max(Shell.Scaler.s(280), root.height - root.edgeOffset - Shell.Scaler.s(16)));
+        return Math.min(h, Math.max(Shell.Scaler.s(280), root.height - root.verticalInset - Shell.Scaler.s(16)));
     }
     readonly property real panelX: {
         if (sr.barPosition === "left") return root.edgeOffset;
@@ -97,14 +100,18 @@ PluginWindow {
         if (plugin && plugin.main) plugin.main.panelOpen = root.panelOpen;
     }
 
+    function matchesDashboardScreen(scr) {
+        if (root.screen && scr && root.screen === scr) return true;
+        let scrName = scr && scr.name ? scr.name : "";
+        return root.myScreen === "" || scrName === "" || scrName === root.myScreen;
+    }
+
     Component.onCompleted: {
         if (plugin && typeof plugin.log === "object") plugin.log.info("orbital calendar ready");
         if (Shell.DashboardController.isVisible) {
-            let scr = Shell.DashboardController.screen;
-            let scrName = scr && scr.name ? scr.name : "";
-            let match = root.myScreen === "" || scrName === "" || scrName === root.myScreen;
+            if (!root.matchesDashboardScreen(Shell.DashboardController.screen)) return;
             Shell.DashboardController.hide();
-            if (match) root.openPanel();
+            root.openPanel();
         }
     }
 
@@ -113,6 +120,62 @@ PluginWindow {
         function onSessionLockedChanged() {
             if (Shell.ShellRouter.sessionLocked) root.closePanel();
         }
+    }
+
+    // The shell closes its calendar when another popup opens (music, launcher,
+    // clipboard, tray menus, ...). Our replacement panel is not in the shell's
+    // surface registry, so follow the same popups and close with them.
+    Connections {
+        target: root.masterWindow
+        ignoreUnknownSignals: true
+        function onTargetActiveChanged() {
+            if (root.masterWindow && root.masterWindow.targetActive !== "hidden") root.closePanel();
+        }
+        function onCurrentActiveChanged() {
+            if (root.masterWindow && root.masterWindow.currentActive !== "hidden") root.closePanel();
+        }
+    }
+
+    Connections {
+        target: Shell.LauncherController
+        ignoreUnknownSignals: true
+        function onIsVisibleChanged() { if (Shell.LauncherController.isVisible) root.closePanel(); }
+    }
+
+    Connections {
+        target: Shell.ClipboardController
+        ignoreUnknownSignals: true
+        function onIsVisibleChanged() { if (Shell.ClipboardController.isVisible) root.closePanel(); }
+    }
+
+    Connections {
+        target: Shell.SideMusicController
+        ignoreUnknownSignals: true
+        function onIsVisibleChanged() { if (Shell.SideMusicController.isVisible) root.closePanel(); }
+    }
+
+    Connections {
+        target: Shell.DesktopMenuController
+        ignoreUnknownSignals: true
+        function onIsVisibleChanged() { if (Shell.DesktopMenuController.isVisible) root.closePanel(); }
+    }
+
+    Connections {
+        target: Shell.DockAppMenuController
+        ignoreUnknownSignals: true
+        function onIsVisibleChanged() { if (Shell.DockAppMenuController.isVisible) root.closePanel(); }
+    }
+
+    Connections {
+        target: Shell.TrayMenuController
+        ignoreUnknownSignals: true
+        function onIsVisibleChanged() { if (Shell.TrayMenuController.isVisible) root.closePanel(); }
+    }
+
+    Connections {
+        target: Shell.PrivacyMenuController
+        ignoreUnknownSignals: true
+        function onIsVisibleChanged() { if (Shell.PrivacyMenuController.isVisible) root.closePanel(); }
     }
 
     readonly property bool isFocusedScreen: {
@@ -125,12 +188,9 @@ PluginWindow {
         target: Shell.DashboardController
         function onIsVisibleChanged() {
             if (!Shell.DashboardController.isVisible) return;
-            let scr = Shell.DashboardController.screen;
-            let scrName = scr && scr.name ? scr.name : "";
-            let match = root.myScreen === "" || scrName === "" || scrName === root.myScreen;
+            if (!root.matchesDashboardScreen(Shell.DashboardController.screen)) return;
             // Hide the built-in dashboard before it paints its solar arc.
             Shell.DashboardController.hide();
-            if (!match) return;
             root.togglePanel();
         }
     }
