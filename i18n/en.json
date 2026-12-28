@@ -1,0 +1,8 @@
+{
+  "name": "Orbital weather",
+  "description": "Brings the orbital hourly weather ring back to the calendar dashboard while keeping the current weather panel.",
+  "set_wobble": "Gentle wobble",
+  "set_wobble_desc": "Sway the ring and its hourly cards slightly",
+  "set_spin": "Spin other days",
+  "set_spin_desc": "Rotate the hourly cards around the orbit when another forecast day is picked"
+}
