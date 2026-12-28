@@ -713,19 +713,19 @@ Item {
             clip: true
 
             Blob {
-                fx: 0.75; fy: 0.3; sizeFactor: 0.5; strength: 0.012
+                fx: 0.75; fy: 0.3; sizeFactor: 0.5; strength: 0.06
                 rangeX: window.s(260); rangeY: window.s(150); period: 30000
                 color: window.heroHex
             }
 
             Blob {
-                fx: 0.25; fy: 0.7; sizeFactor: 0.6; strength: 0.01
+                fx: 0.25; fy: 0.7; sizeFactor: 0.6; strength: 0.05
                 rangeX: window.s(220); rangeY: window.s(180); period: 37500
                 color: window.timeColor
             }
 
             Blob {
-                fx: 0.5; fy: 0.5; sizeFactor: 0.45; strength: 0.007
+                fx: 0.5; fy: 0.5; sizeFactor: 0.45; strength: 0.035
                 rangeX: window.s(300); rangeY: window.s(240); period: 25000
                 color: window.timeAccent
             }
@@ -736,7 +736,7 @@ Item {
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: window.s(400)
                 color: window.heroHex
-                opacity: 0.015 * window.introAmbient * window.dayOpacity
+                opacity: 0.035 * window.introAmbient * window.dayOpacity
                 visible: opacity > 0
                 Behavior on color { ColorAnimation { duration: 1500 } }
 

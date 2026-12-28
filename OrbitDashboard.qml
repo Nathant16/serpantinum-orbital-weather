@@ -264,7 +264,11 @@ PluginWindow {
             }
         }
         function onOpenRequested() {
-            if (root.isFocusedScreen) root.openPanel();
+            if (!root.isFocusedScreen) return;
+            let main = root.plugin && root.plugin.main ? root.plugin.main : null;
+            if (root.panelOpen) return;
+            if (main && main.panelOpen) return;
+            root.openPanel();
         }
         function onCloseRequested() { root.closePanel(); }
     }
