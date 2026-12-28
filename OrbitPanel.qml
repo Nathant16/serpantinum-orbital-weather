@@ -92,13 +92,9 @@ Item {
         if (m !== window.currentMinute) window.currentMinute = m;
     }
 
-    readonly property color timeAccent: {
-        let h = window.currentHour;
-        if (h >= 5 && h < 12) return ThemeBackend.yellow;
-        if (h >= 12 && h < 17) return ThemeBackend.teal;
-        if (h >= 17 && h < 21) return ThemeBackend.pink;
-        return ThemeBackend.mauve;
-    }
+    // Use the active theme accent for today's date, highlighted hour and
+    // selected-day accents instead of the old fixed time-of-day palette.
+    readonly property color timeAccent: ThemeBackend.primary
 
     readonly property color timeColor: {
         let h = window.currentHour;
