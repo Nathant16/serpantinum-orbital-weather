@@ -191,7 +191,14 @@ PluginWindow {
             if (!root.matchesDashboardScreen(Shell.DashboardController.screen)) return;
             // Hide the built-in dashboard before it paints its solar arc.
             Shell.DashboardController.hide();
-            root.togglePanel();
+            let main = root.plugin && root.plugin.main ? root.plugin.main : null;
+            if (main && main.panelOpen && !root.panelOpen) {
+                // A panel is already open on another screen: close it instead of
+                // opening a second one here.
+                main.closeRequested();
+            } else {
+                root.togglePanel();
+            }
         }
     }
 
