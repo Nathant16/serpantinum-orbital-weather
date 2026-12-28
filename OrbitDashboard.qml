@@ -115,6 +115,10 @@ PluginWindow {
         }
     }
 
+    Component.onDestruction: {
+        if (root.panelOpen && plugin && plugin.main) plugin.main.panelOpen = false;
+    }
+
     Connections {
         target: Shell.ShellRouter
         function onSessionLockedChanged() {
@@ -206,7 +210,15 @@ PluginWindow {
         target: root.plugin && root.plugin.main ? root.plugin.main : null
         ignoreUnknownSignals: true
         function onToggleRequested() {
-            if (root.isFocusedScreen) root.togglePanel();
+            if (!root.isFocusedScreen) return;
+            let main = root.plugin && root.plugin.main ? root.plugin.main : null;
+            if (root.panelOpen) {
+                root.closePanel();
+            } else if (!main || !main.panelOpen) {
+                root.openPanel();
+            } else {
+                main.closeRequested();
+            }
         }
         function onOpenRequested() {
             if (root.isFocusedScreen) root.openPanel();

@@ -35,7 +35,8 @@ shrinks the panel away smoothly. `←`/`→` switch the forecast day (or the mon
 when the pointer is over the calendar). Changing the forecast day restores the
 2.5.0 spin transition: the old hourly cards wind up, fade and slide out, then
 the new day's cards unwind into place with an `OutBack` overshoot while the
-weather panel text fades in step.
+weather panel text fades in step. When the date changes on its own (at
+midnight), the ring plays the same spin transition back to today's forecast.
 
 The plugin does not edit any Serpantinum files. Turning it off returns the
 stock calendar with the solar arc.

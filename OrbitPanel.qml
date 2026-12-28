@@ -187,6 +187,7 @@ Item {
             if (day !== window.gridDay) {
                 window.gridDay = day;
                 window.updateCalendarGrid();
+                window.animateDayRollover();
             }
         }
     }
@@ -379,10 +380,7 @@ Item {
         }
     }
 
-    function setWeatherView(idx) {
-        if (idx < 0 || idx > 4 || idx >= window.forecastList.length) return;
-        if (idx === window.targetWeatherView) return;
-
+    function beginWeatherTransition(idx, direction) {
         if (dayFadeAnim.running) {
             dayFadeAnim.stop();
             window.weatherView = window.targetWeatherView;
@@ -394,9 +392,23 @@ Item {
             window.orbitTransitionOffset = 0.0;
         }
 
-        window.dayAnimDirection = idx > window.weatherView ? 1 : -1;
+        window.dayAnimDirection = direction;
         window.targetWeatherView = idx;
         dayFadeAnim.start();
+    }
+
+    function setWeatherView(idx) {
+        if (idx < 0 || idx > 4 || idx >= window.forecastList.length) return;
+        if (idx === window.targetWeatherView) return;
+        window.beginWeatherTransition(idx, idx > window.weatherView ? 1 : -1);
+    }
+
+    function animateDayRollover() {
+        if (window.targetWeatherView !== 0 && window.forecastList.length > 0) {
+            window.setWeatherView(0);
+        } else {
+            window.beginWeatherTransition(0, 1);
+        }
     }
 
     property int monthOffset: 0
