@@ -169,8 +169,8 @@ Item {
 
         ParallelAnimation {
             SequentialAnimation {
-                PauseAnimation { duration: 40 }
-                NumberAnimation { target: window; property: "introAmbient"; from: 0; to: 1.0; duration: 560; easing.type: Easing.OutSine }
+                PauseAnimation { duration: 150 }
+                NumberAnimation { target: window; property: "introAmbient"; from: 0; to: 1.0; duration: 1000; easing.type: Easing.OutSine }
             }
 
             SequentialAnimation {
@@ -681,7 +681,7 @@ Item {
                 width: parent.width * 0.5; height: width; radius: width / 2
                 x: parent.width * 0.75 - width / 2
                 y: parent.height * 0.3 - height / 2
-                opacity: 0.05 * window.introAmbient
+                opacity: 0.012 * window.introAmbient
                 visible: opacity > 0
                 color: window.heroHex
                 Behavior on color { ColorAnimation { duration: 1000 } }
@@ -707,7 +707,7 @@ Item {
                 width: parent.width * 0.6; height: width; radius: width / 2
                 x: parent.width * 0.25 - width / 2
                 y: parent.height * 0.7 - height / 2
-                opacity: 0.04 * window.introAmbient
+                opacity: 0.01 * window.introAmbient
                 visible: opacity > 0
                 color: window.timeColor
                 Behavior on color { ColorAnimation { duration: 1000 } }
@@ -733,7 +733,7 @@ Item {
                 width: parent.width * 0.45; height: width; radius: width / 2
                 x: parent.width * 0.5 - width / 2
                 y: parent.height * 0.5 - height / 2
-                opacity: 0.028 * window.introAmbient
+                opacity: 0.007 * window.introAmbient
                 visible: opacity > 0
                 color: window.timeAccent
                 Behavior on color { ColorAnimation { duration: 1000 } }
@@ -764,17 +764,17 @@ Item {
                     anchors.centerIn: parent
                     text: window.heroIcon
                     font.family: ThemeBackend.fontFamily
-                    font.pixelSize: window.s(480)
+                    font.pixelSize: window.s(520)
                     color: window.heroHex
                     Behavior on color { ColorAnimation { duration: 1500 } }
 
-                    opacity: 0.04
+                    opacity: 0.015
                     SequentialAnimation on opacity {
                         loops: Animation.Infinite
                         running: window.visible
-                        NumberAnimation { from: 0.04; to: 0.048; duration: 5625; easing.type: Easing.OutSine }
-                        NumberAnimation { from: 0.048; to: 0.032; duration: 11250; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: 0.032; to: 0.04; duration: 5625; easing.type: Easing.InSine }
+                        NumberAnimation { from: 0.015; to: 0.018; duration: 5625; easing.type: Easing.OutSine }
+                        NumberAnimation { from: 0.018; to: 0.012; duration: 11250; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 0.012; to: 0.015; duration: 5625; easing.type: Easing.InSine }
                     }
 
                     transform: [
