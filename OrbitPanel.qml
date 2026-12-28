@@ -689,7 +689,7 @@ Item {
                 transform: Translate {
                     SequentialAnimation on x {
                         loops: Animation.Infinite
-                        running: window.visible && window.startupComplete
+                        running: window.visible
                         NumberAnimation { from: window.s(350); to: -window.s(350); duration: 30000; easing.type: Easing.InOutSine }
                         NumberAnimation { from: -window.s(350); to: window.s(350); duration: 30000; easing.type: Easing.InOutSine }
                     }
@@ -715,7 +715,7 @@ Item {
                 transform: Translate {
                     SequentialAnimation on x {
                         loops: Animation.Infinite
-                        running: window.visible && window.startupComplete
+                        running: window.visible
                         NumberAnimation { from: 0; to: -window.s(300); duration: 18750; easing.type: Easing.OutSine }
                         NumberAnimation { from: -window.s(300); to: window.s(300); duration: 37500; easing.type: Easing.InOutSine }
                         NumberAnimation { from: window.s(300); to: 0; duration: 18750; easing.type: Easing.InSine }
@@ -741,7 +741,7 @@ Item {
                 transform: Translate {
                     SequentialAnimation on x {
                         loops: Animation.Infinite
-                        running: window.visible && window.startupComplete
+                        running: window.visible
                         NumberAnimation { from: window.s(400); to: -window.s(400); duration: 25000; easing.type: Easing.InOutSine }
                         NumberAnimation { from: -window.s(400); to: window.s(400); duration: 25000; easing.type: Easing.InOutSine }
                     }
