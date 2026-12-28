@@ -676,82 +676,93 @@ Item {
             clip: true
 
             // Floating background blobs and large faint weather glyph, following
-            // the Selion-dots calendar ambient effect.
+            // the Selion-dots calendar ambient effect. The drift properties start
+            // at their path origins and the animations omit `from`, so opening
+            // the panel never causes a visible jump.
             Rectangle {
+                id: ambientBlobA
                 width: parent.width * 0.5; height: width; radius: width / 2
                 x: parent.width * 0.75 - width / 2
                 y: parent.height * 0.3 - height / 2
-                opacity: 0.012 * window.introAmbient
+                opacity: 0.016 * window.introAmbient
                 visible: opacity > 0
                 color: window.heroHex
                 Behavior on color { ColorAnimation { duration: 1000 } }
+                property real driftX: window.s(350)
+                property real driftY: 0
 
-                transform: Translate {
-                    SequentialAnimation on x {
-                        loops: Animation.Infinite
-                        running: window.visible
-                        NumberAnimation { from: window.s(350); to: -window.s(350); duration: 30000; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: -window.s(350); to: window.s(350); duration: 30000; easing.type: Easing.InOutSine }
-                    }
-                    SequentialAnimation on y {
-                        loops: Animation.Infinite
-                        running: window.visible
-                        NumberAnimation { from: 0; to: window.s(200); duration: 15000; easing.type: Easing.OutSine }
-                        NumberAnimation { from: window.s(200); to: -window.s(200); duration: 30000; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: -window.s(200); to: 0; duration: 15000; easing.type: Easing.InSine }
-                    }
+                transform: Translate { x: ambientBlobA.driftX; y: ambientBlobA.driftY }
+
+                SequentialAnimation {
+                    running: window.visible
+                    loops: Animation.Infinite
+                    NumberAnimation { target: ambientBlobA; property: "driftX"; to: -window.s(350); duration: 30000; easing.type: Easing.InOutSine }
+                    NumberAnimation { target: ambientBlobA; property: "driftX"; to: window.s(350); duration: 30000; easing.type: Easing.InOutSine }
+                }
+                SequentialAnimation {
+                    running: window.visible
+                    loops: Animation.Infinite
+                    NumberAnimation { target: ambientBlobA; property: "driftY"; to: window.s(200); duration: 15000; easing.type: Easing.OutSine }
+                    NumberAnimation { target: ambientBlobA; property: "driftY"; to: -window.s(200); duration: 30000; easing.type: Easing.InOutSine }
+                    NumberAnimation { target: ambientBlobA; property: "driftY"; to: 0; duration: 15000; easing.type: Easing.InSine }
                 }
             }
 
             Rectangle {
+                id: ambientBlobB
                 width: parent.width * 0.6; height: width; radius: width / 2
                 x: parent.width * 0.25 - width / 2
                 y: parent.height * 0.7 - height / 2
-                opacity: 0.01 * window.introAmbient
+                opacity: 0.013 * window.introAmbient
                 visible: opacity > 0
                 color: window.timeColor
                 Behavior on color { ColorAnimation { duration: 1000 } }
+                property real driftX: 0
+                property real driftY: -window.s(250)
 
-                transform: Translate {
-                    SequentialAnimation on x {
-                        loops: Animation.Infinite
-                        running: window.visible
-                        NumberAnimation { from: 0; to: -window.s(300); duration: 18750; easing.type: Easing.OutSine }
-                        NumberAnimation { from: -window.s(300); to: window.s(300); duration: 37500; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: window.s(300); to: 0; duration: 18750; easing.type: Easing.InSine }
-                    }
-                    SequentialAnimation on y {
-                        loops: Animation.Infinite
-                        running: window.visible
-                        NumberAnimation { from: -window.s(250); to: window.s(250); duration: 37500; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: window.s(250); to: -window.s(250); duration: 37500; easing.type: Easing.InOutSine }
-                    }
+                transform: Translate { x: ambientBlobB.driftX; y: ambientBlobB.driftY }
+
+                SequentialAnimation {
+                    running: window.visible
+                    loops: Animation.Infinite
+                    NumberAnimation { target: ambientBlobB; property: "driftX"; to: -window.s(300); duration: 18750; easing.type: Easing.OutSine }
+                    NumberAnimation { target: ambientBlobB; property: "driftX"; to: window.s(300); duration: 37500; easing.type: Easing.InOutSine }
+                    NumberAnimation { target: ambientBlobB; property: "driftX"; to: 0; duration: 18750; easing.type: Easing.InSine }
+                }
+                SequentialAnimation {
+                    running: window.visible
+                    loops: Animation.Infinite
+                    NumberAnimation { target: ambientBlobB; property: "driftY"; to: window.s(250); duration: 37500; easing.type: Easing.InOutSine }
+                    NumberAnimation { target: ambientBlobB; property: "driftY"; to: -window.s(250); duration: 37500; easing.type: Easing.InOutSine }
                 }
             }
 
             Rectangle {
+                id: ambientBlobC
                 width: parent.width * 0.45; height: width; radius: width / 2
                 x: parent.width * 0.5 - width / 2
                 y: parent.height * 0.5 - height / 2
-                opacity: 0.007 * window.introAmbient
+                opacity: 0.0095 * window.introAmbient
                 visible: opacity > 0
                 color: window.timeAccent
                 Behavior on color { ColorAnimation { duration: 1000 } }
+                property real driftX: window.s(400)
+                property real driftY: 0
 
-                transform: Translate {
-                    SequentialAnimation on x {
-                        loops: Animation.Infinite
-                        running: window.visible
-                        NumberAnimation { from: window.s(400); to: -window.s(400); duration: 25000; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: -window.s(400); to: window.s(400); duration: 25000; easing.type: Easing.InOutSine }
-                    }
-                    SequentialAnimation on y {
-                        loops: Animation.Infinite
-                        running: window.visible
-                        NumberAnimation { from: 0; to: -window.s(350); duration: 12500; easing.type: Easing.OutSine }
-                        NumberAnimation { from: -window.s(350); to: window.s(350); duration: 25000; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: window.s(350); to: 0; duration: 12500; easing.type: Easing.InSine }
-                    }
+                transform: Translate { x: ambientBlobC.driftX; y: ambientBlobC.driftY }
+
+                SequentialAnimation {
+                    running: window.visible
+                    loops: Animation.Infinite
+                    NumberAnimation { target: ambientBlobC; property: "driftX"; to: -window.s(400); duration: 25000; easing.type: Easing.InOutSine }
+                    NumberAnimation { target: ambientBlobC; property: "driftX"; to: window.s(400); duration: 25000; easing.type: Easing.InOutSine }
+                }
+                SequentialAnimation {
+                    running: window.visible
+                    loops: Animation.Infinite
+                    NumberAnimation { target: ambientBlobC; property: "driftY"; to: -window.s(350); duration: 12500; easing.type: Easing.OutSine }
+                    NumberAnimation { target: ambientBlobC; property: "driftY"; to: window.s(350); duration: 25000; easing.type: Easing.InOutSine }
+                    NumberAnimation { target: ambientBlobC; property: "driftY"; to: 0; duration: 12500; easing.type: Easing.InSine }
                 }
             }
 
@@ -768,13 +779,13 @@ Item {
                     color: window.heroHex
                     Behavior on color { ColorAnimation { duration: 1500 } }
 
-                    opacity: 0.015
+                    opacity: 0.020
                     SequentialAnimation on opacity {
                         loops: Animation.Infinite
                         running: window.visible
-                        NumberAnimation { from: 0.015; to: 0.018; duration: 5625; easing.type: Easing.OutSine }
-                        NumberAnimation { from: 0.018; to: 0.012; duration: 11250; easing.type: Easing.InOutSine }
-                        NumberAnimation { from: 0.012; to: 0.015; duration: 5625; easing.type: Easing.InSine }
+                        NumberAnimation { from: 0.020; to: 0.024; duration: 5625; easing.type: Easing.OutSine }
+                        NumberAnimation { from: 0.024; to: 0.016; duration: 11250; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 0.016; to: 0.020; duration: 5625; easing.type: Easing.InSine }
                     }
 
                     transform: [
