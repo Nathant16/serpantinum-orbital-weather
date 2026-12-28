@@ -1,6 +1,6 @@
 # Orbital weather
 
-[Русская инструкция](README.ru.md)
+[Russian instructions](README.ru.md)
 
 A plugin for [Serpantinum](https://github.com/ilyamiro/serpantinum) that brings
 back the orbital hourly weather ring in the calendar dashboard, while keeping
